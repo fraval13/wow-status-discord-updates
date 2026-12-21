@@ -316,7 +316,8 @@ def test_a_friends_voiced_gz_is_read_aloud_on_arrival():
     end)()''')
     assert whispered == friend.eval('__nn.gz[1]')
     assert sent_whispers(friend) == [(whispered, 'Mira-TestRealm')]
-    assert len(list(friend.eval('__played').values())) == 0  # the sender hears nothing
+    # The sender hears the same clip as the friend.
+    assert [row[1] for row in friend.eval('__played').values()] == [SAMPLE + 'aaaaaaaaaaaa.ogg']
     own.execute(f'''
         __peers = {{"Mira-TestRealm", "Thora-TestRealm"}}
         for id in pairs(character().group_ids) do WoWStatusPopups.peers(id) end
@@ -462,4 +463,52 @@ def test_a_bundled_build_plays_every_clip_from_its_own_folder_without_the_pack()
         local panel = WoWStatusNotificationPreviews
         assert(panel.voicePack.text:find("no voice pack is needed", 1, true))
         assert(panel.voiceGet.visible == false and panel.voiceLink.visible == false)
+    ''')
+
+
+def test_you_hear_the_reaction_you_send():
+    lua = voiced_lua()
+    lua.execute(f'''
+        local V, P = WoWStatusVoices, WoWStatusPopups
+        local function react()
+            local item = {{sender="Thora-TestRealm", level=13, reactionTexts={{["GZ!"]=__nn.gz[1]}}}}
+            assert(P.react(item, "GZ!"))
+            assert(not P.react(item, "GZ!")) -- Once per notification, so heard once.
+        end
+        V.setInterval(5)
+        react()
+        assert(#__played == 1 and __played[1][1] == "{LUA_SAMPLE}aaaaaaaaaaaa.ogg")
+        assert(WoWStatusDB.voices.last_at == nil)  -- a friend's reaction is still read at once
+        assert(V.heard(__nn.gz[1]) and V.queued() == 1)
+        __after[1][2]()
+        assert(#__played == 2)
+        -- Its own switch: off drops what waits, and friends are still read.
+        react()
+        assert(V.queued() == 1)
+        V.setOwnEnabled(false)
+        __after[2][2]()
+        assert(#__played == 2 and V.queued() == 0 and V.enabled())
+        react()
+        assert(#__played == 2)
+        V.setOwnEnabled(true); V.setEnabled(false)
+        react()
+        assert(#__played == 3)
+        -- Text without a recording, and quiet hours, stay silent.
+        assert(not V.sent("GZ!"))
+        __mono = __mono + 10
+        P.quietHoursActive = function() return true end
+        react()
+        assert(#__played == 3)
+    ''')
+
+
+def test_the_switch_for_hearing_your_own_reactions():
+    lua = voiced_lua()
+    run_addon_file(lua, ROOT / 'addon/vanilla/WoWStatus/Previews.lua')  # Built again, now with voices.
+    lua.execute('''
+        WoWStatusPreviews.show()
+        local tick = WoWStatusNotificationPreviews.voiceOwn
+        assert(tick.kind == "CheckButton" and tick.checked == true)
+        tick:SetChecked(false); tick.OnClick(tick)
+        assert(WoWStatusDB.voices.own == false and not WoWStatusVoices.ownEnabled())
     ''')

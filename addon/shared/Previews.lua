@@ -63,7 +63,7 @@ function P.show(host)
         local options = 150
         -- Spoken reactions (Forever only) add their own rows below the sounds.
         local V = WoWStatusVoices
-        local voiceRows = V and V.available() and 370 or 0
+        local voiceRows = V and V.available() and 410 or 0
         -- One 34-pixel row per kind of sound, below the interface options.
         local soundRows = #WoWStatusPopups.SOUND_KINDS * 34
         local previews = options + 878 + soundRows + voiceRows
@@ -302,15 +302,16 @@ function P.show(host)
             panel.voiceTest=button(panel,"Play a sample",400,y-36,160,function() if not V.test() then V.simulate() end end)
             panel.voiceAlways=check("Always send a voiced reaction when one is available",y-76,
                 function() return V.alwaysVoiced() end,V.setAlwaysVoiced)
-            text(panel,"Minutes between spoken reactions:",24,y-124,300)
-            panel.voiceInterval=button(panel,"",330,y-118,140,function(self)
+            panel.voiceOwn=check("Hear the reactions you send",y-116,function() return V.ownEnabled() end,V.setOwnEnabled)
+            text(panel,"Minutes between spoken reactions:",24,y-164,300)
+            panel.voiceInterval=button(panel,"",330,y-158,140,function(self)
                 local items={}
                 for _,minutes in ipairs(V.INTERVALS) do items[#items+1]={label=V.intervalLabel(minutes),value=minutes} end
                 WoWStatusUI.menu(self,items,function(minutes) V.setInterval(minutes);panel.refreshSpoken() end)
             end)
             -- Which volume slider the voices follow; picking one plays a sample on it.
-            text(panel,"Volume slider for voices:",24,y-164,300)
-            panel.voiceChannel=button(panel,"",330,y-158,200,function(self)
+            text(panel,"Volume slider for voices:",24,y-204,300)
+            panel.voiceChannel=button(panel,"",330,y-198,200,function(self)
                 local items={}
                 for _,entry in ipairs(V.CHANNELS) do items[#items+1]={label=V.channelLabel(entry[1]),value=entry[1]} end
                 WoWStatusUI.menu(self,items,function(channel)
@@ -318,13 +319,13 @@ function P.show(host)
                     if not V.test() then V.simulate() end
                 end)
             end)
-            text(panel,"Only Nynorsk reactions are read aloud. Voices are AI-generated (Google Gemini).",24,y-204,540)
-            panel.voicePack=text(panel,"",24,y-244,540)
+            text(panel,"Only Nynorsk reactions are read aloud. Voices are AI-generated (Google Gemini).",24,y-244,540)
+            panel.voicePack=text(panel,"",24,y-284,540)
             panel.voiceGet=text(panel,"Get the full voice pack: copy this link into your browser, unzip it into Interface/AddOns and restart WoW.",
-                24,y-284,540)
+                24,y-324,540)
             panel.voiceLink=CreateFrame("EditBox",nil,layout:parent(),"InputBoxTemplate")
-            panel.voiceLink:SetPoint("TOPLEFT",30,y-332);panel.voiceLink:SetSize(530,30);panel.voiceLink:SetAutoFocus(false)
-            layout:place(panel.voiceLink,30,y-332)
+            panel.voiceLink:SetPoint("TOPLEFT",30,y-372);panel.voiceLink:SetSize(530,30);panel.voiceLink:SetAutoFocus(false)
+            layout:place(panel.voiceLink,30,y-372)
             local function selectLink(self)
                 self:SetText(V.packURL() or "")
                 WoWStatusUI.call(self,"HighlightText")
@@ -337,6 +338,7 @@ function P.show(host)
             function panel.refreshSpoken()
                 panel.voices:SetChecked(V.enabled())
                 panel.voiceAlways:SetChecked(V.alwaysVoiced())
+                panel.voiceOwn:SetChecked(V.ownEnabled())
                 panel.voiceInterval:SetText(V.intervalLabel())
                 panel.voiceChannel:SetText(V.channelLabel())
                 local version=V.packVersion()
