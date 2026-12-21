@@ -87,6 +87,7 @@ W.add({
     ["Deathless streak"] = "Utan å døy", ["at least"] = "minst",
     ["without a death ends in"] = "utan å døy endar i", ["without a death ends here."] = "utan å døy endar her.",
     ["A week without a death!"] = "Ei veke utan å døy!",
+    ["Show my own milestones"] = "Vis mine eigne milepælar",
     ["Deathless streak milestones (every 5 levels or week)"] = "Milepælar utan å døy (kvart 5. nivå eller kvar veke)",
     ["death"] = "dødsfall", ["zone"] = "område", ["zones"] = "område", ["This week"] = "Denne veka",
     ["Week"] = "Veke", ["Fun records"] = "Morosame rekordar", ["Most levels:"] = "Flest nivå:", ["Most deaths:"] = "Flest dødsfall:",

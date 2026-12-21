@@ -339,7 +339,9 @@ settings, with local samples below them. Notifications queue one at a time, six 
 each by default; **Notification duration** (or `/wstatus popuptime <seconds>`) sets 3 to 20
 seconds, or keeps each one until it is dismissed (`0`). **Reduce motion** stops
 notifications sliding in, fading out and pulsing their glow: they appear and disappear at
-once, big banners included.
+once, big banners included. **Show my own milestones** (on by default) also pops up what
+your friends were just told about you, so their reactions make sense; your own deaths,
+battleground results and achievements are left out. These popups stay on your computer.
 
 **Achievements** (Retail only, off until you tick it) shares a fixed list of
 achievements as you earn them: continent exploration, exalted reputation counts,

@@ -1540,6 +1540,7 @@ local function show(item, now)
     -- Medal notices name a real friend; preview names never match a friend's list.
     if WoWStatusRoster and WoWStatusRoster.displayName then name = WoWStatusRoster.displayName(item.sender) end
     if type(alias) == "string" and alias ~= "" then name = alias .. "’s " .. name end
+    if item.own then name = T("You") end
     name = name:gsub("|", "||")
     local texture, r, g, b, heading = WoWStatusPresentation.theme(item)
     local big = P.bigMoment(item)
@@ -1596,6 +1597,39 @@ function P.notice(item)
     if item.sender and WoWStatusMutes and WoWStatusMutes.popupsMuted(item.sender) then return false end
     item.preview, item.key, item.received_at = true, "local-notice", S.now()
     table.insert(notices, item)
+    return true
+end
+-- The player's own milestones, shown to themselves: friends react to them in
+-- whispers, which make no sense without knowing what was announced. Only what is
+-- shared with the group, and not what the player cannot miss or the game already
+-- announces with a window of its own (deaths, match results, achievements).
+local OWN_KINDS = {level=true, quest=true, profession=true, zone=true, loot=true, dungeon=true, raid=true,
+    mount=true, epicmount=true, reputation=true, unlock=true, pvp=true}
+function P.ownMilestones() return prefs ~= nil and Z.get("own_milestones", root) end
+function P.setOwnMilestones(value)
+    if not prefs then return end
+    Z.set("own_milestones", value == true, root)
+    if value then return end
+    -- Turned off: those waiting or on screen go too.
+    for i = #notices, 1, -1 do if notices[i].own then table.remove(notices, i) end end
+    dropQueued(function(item) return not item.own end)
+end
+function P.own(character, event)
+    if not event or not OWN_KINDS[event.kind] or not P.ownMilestones() then return false end
+    if event.data.synthetic or not canShare(character, event) or not WoWStatusJournal then return false end
+    -- The log entry has the same facts and caption as the card in the log.
+    local nonce = P.eventNonce(event)
+    local e = nonce and WoWStatusJournal.entry(WoWStatusJournal.eventID(P.ownName(), nonce))
+    if not e then return false end
+    local item = {sender=e.sender, own=true, kind=e.kind, level=e.level, text=e.text, quality=e.quality,
+        class_id=e.class_id, equip_loc=e.equip_loc, item_id=e.item_id, flavour=WoWStatusFlavour.text(e)}
+    if not P.notice(item) then return false end
+    -- Ahead of the records this milestone just set.
+    local at = #notices
+    while at > 1 and notices[at - 1].kind == "first" and P.isSelf(notices[at - 1].sender) do
+        notices[at], notices[at - 1] = notices[at - 1], item
+        at = at - 1
+    end
     return true
 end
 -- A friend muted just now (#169) loses the popups and record notices already
@@ -1669,8 +1703,10 @@ local function tick()
     end
     -- Combat only holds what is shown. Sending carries on: addon messages are not
     -- combat-protected, and holding them let queued updates expire unsent.
-    -- Quiet mode holds them too (previews from the settings still show).
-    local quietNow = P.quiet() and not (active and active.preview) and not (incoming[1] and incoming[1].preview)
+    -- Quiet mode holds them too, the player's own milestones included (previews
+    -- from the settings still show).
+    local function exempt(item) return item and item.preview and not item.own end
+    local quietNow = P.quiet() and not exempt(active) and not exempt(incoming[1])
     if combat() or quietNow then
         if active then
             table.insert(incoming, 1, active)

@@ -1,0 +1,1 @@
+- Your own milestones now pop up too, so you know what friends are congratulating you on; switch it off in Notifications
