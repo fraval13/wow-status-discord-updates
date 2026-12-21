@@ -1341,7 +1341,10 @@ function P.react(item, text)
     item.whispered = P.reactionText(item, text)
     if entry then entry.whispered = item.whispered end
     if WoWStatusJournal and WoWStatusJournal.redraw then WoWStatusJournal.redraw() end
-    return pcall(send, item.whispered, "WHISPER", nil, item.sender) == true
+    local sent = pcall(send, item.whispered, "WHISPER", nil, item.sender) == true
+    -- Hear what you sent; never in quiet hours, like friends' reactions (#180).
+    if sent and WoWStatusVoices and not P.quietHoursActive() then WoWStatusVoices.sent(item.whispered) end
+    return sent
 end
 -- Reaction buttons sit top right beside the heading. Long ones (such as
 -- "Enjoy Stranglethorn Vale!") get a row along the bottom instead, and the

@@ -22,6 +22,9 @@ the Forever file carries every clip itself (`voices.py bundle` in the
   Options → *Always send a voiced reaction when one is available* (on by
   default) turns this off; then 90 % do (`V.VOICED_SHARE` in
   `addon/shared/Voices.lua`). Nothing extra is sent.
+- **Your own reactions** are read to you as well when you send them, so you hear
+  what your friend hears. *Hear the reactions you send* turns this off; the interval
+  does not apply, and quiet hours keep it silent.
 - **Without the pack** nothing is read aloud; Options say so and show the link.
 - **Not voiced:** English lines, Classic reactions, "Enjoy <zone>!" lines with
   the zone in the middle, and zones missing from `docs/voices/zones.json`.

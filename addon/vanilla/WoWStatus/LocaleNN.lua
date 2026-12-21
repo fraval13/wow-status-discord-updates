@@ -441,6 +441,7 @@ W.add({
     ["Next personality"] = "Neste personlegdom",
     ["Reaction voice:"] = "Røyst i reaksjonane:", ["Reaction voices:"] = "Røyster i reaksjonane:",
     -- Spoken reactions (Forever)
+    ["Hear the reactions you send"] = "Høyr reaksjonane du sender",
     ["Spoken reactions"] = "Opplesne reaksjonar", ["Read friends' reactions aloud"] = "Les opp reaksjonar frå vener",
     ["Always send a voiced reaction when one is available"] = "Send alltid ein reaksjon med røyst når det finst ein",
     ["Play a sample"] = "Spel av ei prøve", ["Minutes between spoken reactions:"] = "Minutt mellom opplesne reaksjonar:",

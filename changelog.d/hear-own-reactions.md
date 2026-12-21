@@ -1,0 +1,1 @@
+- Hear the voiced reactions you send, just as your friend does; switch it off under Spoken reactions (Forever)

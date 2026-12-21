@@ -53,6 +53,12 @@ function V.setEnabled(on)
     if on then settings().enabled = nil else settings().enabled = false end
     return true
 end
+-- The reactions you send, read aloud to you as your friend hears them.
+function V.ownEnabled() return settings().own ~= false end
+function V.setOwnEnabled(on)
+    if on then settings().own = nil else settings().own = false end
+    return true
+end
 local function validInterval(value)
     value = tonumber(value)
     return value and value >= 0 and value <= V.MAX_INTERVAL and value == math.floor(value) and value or nil
@@ -227,44 +233,67 @@ end
 
 -- Play the queued reactions in order once nothing is playing.
 drain = function()
-    if not V.available() or not V.enabled() then queue = {}; return end
+    if not V.available() then queue = {}; return end
     while #queue > 0 and S.uptime() >= busyUntil do
         local item = table.remove(queue, 1)
-        if speak(item[1], item[2], item[3], item[4]) then return end
+        -- One whose switch was turned off while it waited is dropped.
+        local wanted
+        if item.own then wanted = V.ownEnabled() else wanted = V.enabled() end
+        if wanted and speak(item[1], item[2], item[3], item[4]) then return end
     end
 end
 function V.queued() return #queue end
+
+-- What to play for a text: {clip, tier, tail, tailFirst}, or nil when it has no
+-- recording this client can play.
+local function clipsFor(text)
+    local voice, entry, level, zone = V.lookup(text)
+    if not voice or not canPlay(entry[2]) then return nil end
+    local tail
+    if level then
+        local numbers = data().numbers[voice]
+        tail = numbers and numbers[level]
+        if not tail or not canPlay(2) then return nil end
+    elseif zone then
+        -- A zone this voice has not recorded (or another client language) stays text.
+        local found = (zonesOf(voice) or {})[zone.name]
+        tail = found and found[zone.asked and 2 or 1]
+        if not tail or not canPlay(2) then return nil end
+    end
+    return {entry[1], entry[2], tail, zone and zone.first}
+end
+-- Plays now, or waits its turn while another clip plays; false if neither.
+local function playOrQueue(item)
+    if S.uptime() < busyUntil then
+        if #queue >= V.MAX_QUEUE then return false end
+        queue[#queue + 1] = item
+        return true
+    end
+    return speak(item[1], item[2], item[3], item[4])
+end
 
 -- A friend's reaction has been accepted (Journal): read it aloud if it is voiced,
 -- the voices are on and the interval (if any) has passed. While another clip
 -- plays it is queued instead; a full queue drops it to text only.
 function V.heard(text)
     if not V.available() or not V.enabled() then return false end
-    local voice, entry, level, zone = V.lookup(text)
-    if not voice then return false end
-    local clip, tier = entry[1], entry[2]
-    if not canPlay(tier) then return false end
-    local tail
-    if level then
-        local numbers = data().numbers[voice]
-        tail = numbers and numbers[level]
-        if not tail or not canPlay(2) then return false end
-    elseif zone then
-        -- A zone this voice has not recorded (or another client language) stays text.
-        local found = (zonesOf(voice) or {})[zone.name]
-        tail = found and found[zone.asked and 2 or 1]
-        if not tail or not canPlay(2) then return false end
-    end
+    local item = clipsFor(text)
+    if not item then return false end
     local last, now = tonumber(settings().last_at), S.now()
     if last and now >= last and now - last < V.interval() * 60 then return false end
-    if S.uptime() < busyUntil then
-        if #queue >= V.MAX_QUEUE then return false end
-        queue[#queue + 1] = {clip, tier, tail, zone and zone.first}
-    elseif not speak(clip, tier, tail, zone and zone.first) then
-        return false
-    end
+    if not playOrQueue(item) then return false end
     settings().last_at = now
     return true
+end
+
+-- You just whispered a reaction (Popups.react): hear the same clip your friend
+-- does. You clicked it, so the interval neither holds it nor counts it.
+function V.sent(text)
+    if not V.available() or not V.ownEnabled() then return false end
+    local item = clipsFor(text)
+    if not item then return false end
+    item.own = true
+    return playOrQueue(item)
 end
 
 -- /wstatus voicetest [voice] [level|zone]: play a recorded line exactly as a
