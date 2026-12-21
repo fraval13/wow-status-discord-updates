@@ -121,6 +121,9 @@ function P.show(host)
         layout:category("popups",options)
         panel.streaks=check("Deathless streak milestones (every 5 levels or week)",-options-84,
             function() return WoWStatusStreaks.milestones() end,WoWStatusStreaks.setMilestones)
+        -- The player's own milestones pop up too, so friends' reactions make sense.
+        panel.own=check("Show my own milestones",-options-126,
+            function() return WoWStatusPopups.ownMilestones() end,WoWStatusPopups.setOwnMilestones)
         -- Group status line (#62). Account-wide.
         layout:category("appearance",options+168,42)
         panel.line={}
@@ -182,7 +185,7 @@ function P.show(host)
         panel.themePopups=check("Use the theme and size for popups too",-options-382,function() return WoWStatusTheme.settings().popups end,
             WoWStatusTheme.setPopups)
         -- Notification size in percent (complaints that toasts were too big or small).
-        layout:category("popups",options+430,144)
+        layout:category("popups",options+430,186)
         text(panel,("Notification size (%d–%d%%)"):format(WoWStatusTheme.POPUP_MIN,WoWStatusTheme.POPUP_MAX),24,-options-430,250)
         -- A dropdown, so a controller can pick a size without typing.
         panel.popupSize=button(panel,"",290,-options-424,180,function(self)
@@ -413,6 +416,7 @@ function P.show(host)
     panel.themePopups:SetChecked(panel.themePopups.get())
     panel.quiet:SetChecked(panel.quiet.get() == true)
     panel.streaks:SetChecked(panel.streaks.get() == true)
+    panel.own:SetChecked(panel.own.get() == true)
     panel.refreshQuietHours()
     for kind,widget in pairs(panel.sounds) do widget:SetText(WoWStatusLocale.T(WoWStatusPopups.soundName(WoWStatusPopups.soundChoice(kind),kind))) end
     for _,widget in pairs(panel.quietKinds) do widget:SetChecked(widget.get() == true) end

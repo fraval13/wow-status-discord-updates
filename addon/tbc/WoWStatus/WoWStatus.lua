@@ -121,6 +121,7 @@ local function queue(kind, data, fixed, targetGroups)
     WoWStatusJournal.recordLocal(event)
     snapshot()
     WoWStatusPopups.broadcast(current, event)
+    WoWStatusPopups.own(current, event)
     WoWStatusScreenshots.event(event, current.settings)
     WoWStatusRecaps.note(event)
     return event

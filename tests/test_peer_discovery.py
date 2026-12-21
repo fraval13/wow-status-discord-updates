@@ -34,6 +34,7 @@ def test_roster_selection_waits_for_reply_then_restores_and_uses_cache():
 
 def test_real_group_chat_unblocks_waiting_sender_without_roster_api():
     lua = actor('Thora')
+    lua.execute('WoWStatusPopups.setOwnMilestones(false)')  # Only a friend's popup would show.
     lua.execute('C_ChatInfo.GetChannelRosterInfo=function() return nil end')
     lua.eval('fire')('PLAYER_LEVEL_UP', 2)
     assert lua.eval('WoWStatusDB.popups.last_send.state') == 'waiting_for_group_peers'

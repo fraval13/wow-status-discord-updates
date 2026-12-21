@@ -171,6 +171,9 @@ def test_the_tick_is_a_controller_control_beside_big_banners():
         local found = false
         for _, control in ipairs(WoWStatusGamepad.controls(panel, {panel})) do found = found or control == tick end
         assert(found, "the pad does not reach the tick")
+        found = false
+        for _, control in ipairs(WoWStatusGamepad.controls(panel, {panel})) do found = found or control == panel.own end
+        assert(found, "the pad does not reach the own-milestones tick")
         -- Same row as Big banners, to its right, inside the page's 564 px right margin.
         assert(tick.__point[3] == panel.big.__point[3])
         assert(tick.__point[2] == 400 and panel.big.__point[2] == 24)
